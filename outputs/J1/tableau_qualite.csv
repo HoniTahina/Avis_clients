@@ -1,0 +1,7 @@
+contrôle,résultat,décision,justification
+Titres manquants,2,Remplacer par une chaîne vide,Le contenu de ces avis reste disponible.
+Doublons exacts,0,Conserver les lignes,Aucun doublon exact détecté.
+Labels invalides,0,Conserver les labels,Toutes les valeurs appartiennent aux classes 0 et 1.
+Contenus vides,0,Conserver les contenus,Tous les avis possèdent un contenu exploitable.
+Avis de moins de 10 mots,7,Conserver les avis courts,Un avis court peut exprimer une polarité pertinente.
+Équilibre des classes,"{0: 15000, 1: 15000}",Utiliser un split stratifié,Préserver la proportion des classes dans les sous-ensembles.
