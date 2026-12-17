@@ -1,28 +1,91 @@
-# Kit projet B — AI-Powered Review & Customer Experience Platform
 
-Module **Intelligence Artificielle — Machine Learning** (4 jours).
+# Analyse des avis clients — Projet B
+## Présentation du projet
 
-**Toutes les consignes, dans l'ordre, sont dans `TP_PROJET_B_MACHINE_LEARNING.pdf`** (installation, données,
-Jour 1 à Jour 4, étapes détaillées, résultats attendus, livrables, tests, évaluation).
-Le code s'écrit dans les **cahiers de TP** (`notebooks/tp/`) puis dans `app/` : chaque cellule ou `TODO`
-porte le même numéro d'étape que le document de TP. Le support de cours (slides) est dans `1_COURS_SLIDES/`.
+Notre projet consiste à analyser automatiquement les avis clients afin de déterminer s'ils sont positifs ou négatifs.
+Après avoir comparé plusieurs modèles, nous avons retenu la régression logistique associée à TF-IDF pour ses performances, sa simplicité et son interprétabilité.
 
-```text
-3_PROJET_B_REVIEWS/
-├── TP_PROJET_B_MACHINE_LEARNING.pdf   ← document unique de TP (à suivre dans l'ordre)
-├── requirements.txt                    ← dépendances (Python 3.11)
-├── data/processed/                     ← données prêtes à l'emploi
-├── data/samples/                       ← petits extraits pour tester
-├── data/dictionnaires/                 ← dictionnaires de données
-├── notebooks/tp/                       ← VOS CAHIERS : TP_J1_B, TP_J2_B, TP_J3_B (étapes numérotées, à rendre)
-├── notebooks/cours/                    ← 01 à 10 : démonstrations du cours (à lire et exécuter, rien à rendre)
-├── app/                                ← Jour 4 : squelette API FastAPI + WebApp Streamlit + tests (TODO 4.x.y)
-├── models/  outputs/                   ← dossiers de travail (remplis par vos notebooks)
+## Structure du projet
+
+- `data/` : données utilisées.
+- `notebooks/` : notebooks des jours 1, 2 et 3.
+- `outputs/` : résultats obtenus.
+- `models/` : modèle optimisé du Jour 3.
+- `app/` : entraînement du modèle, API et interface Streamlit.
+- `app/tests/` : tests automatisés.
+- `Preuve J4/` : captures des tests de l'API.
+
+## Lancement de l'application
+
+### Entraînement du modèle
+
+```powershell
+cd app
+python train_model.py
 ```
 
-Démarrage :
-```bash
-python3.11 -m venv .venv && source .venv/bin/activate     # Windows : py -3.11 -m venv .venv ; .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-jupyter lab                                               # lancer depuis CE dossier
+Cette commande génère le modèle `model.joblib` et sa fiche `model.json`.
+
+### Lancement de l'API
+
+```powershell
+python -m uvicorn api.main:app --reload``
+
+Documentation : http://127.0.0.1:8000/docs
+
+### Lancement de Streamlit
+
+Dans un deuxième terminal, avec l'environnement virtuel activé et depuis le dossier `app/` :
+
+```powershell
+python -m streamlit run webapp/app.py
 ```
+
+Interface : http://localhost:8501
+
+### Tests automatisés
+
+Depuis le dossier `app/` :
+
+```powershell
+pytest -q
+```
+
+## Exemple de requête API
+
+```powershell
+curl.exe --% -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d "{\"text\":\"Great product, fast delivery!\"}"
+```
+
+Réponse obtenue :
+
+```json
+{
+    "sentiment": "positive",
+    "positive_probability": 0.9979932283235172,
+    "model_version": "1.0.0",
+    "warnings": []
+}
+```
+
+## Performances du modèle
+
+| Métrique | Résultat |
+|---|---:|
+| Accuracy | 0.9028 |
+| Precision | 0.9073 |
+| Recall | 0.8973 |
+| F1-score | 0.9023 |
+| ROC AUC | 0.9653 |
+
+Le modèle arrive à classer correctement environ 90 % des avis du jeu de test.
+
+## Limites
+
+Le modèle est entraîné sur des avis en anglais. Il peut avoir des difficultés à comprendre certaines négations, les avis ambigus ou les commentaires ironiques. Il ne permet pas de détecter les faux avis.
+
+## Auteurs
+- HONI-RIKA Tahina
+- Houda Ouadah
+
+
