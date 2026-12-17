@@ -6,11 +6,9 @@ Lancement (depuis le dossier app/, après python train_model.py) :
 Documentation interactive : http://127.0.0.1:8000/docs
 """
 from __future__ import annotations
-
 import json
 import logging
 from pathlib import Path
-
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
@@ -37,17 +35,32 @@ def health() -> dict:
     return {"status": "ok", "model_loaded": model is not None, "model_version": meta.get("model_version")}
 
 
-# TODO 4.3.a — Gestion des erreurs : 503 si le modèle est absent, 400 pour une règle métier,
-#              gestionnaire global qui renvoie un 500 générique et journalise la trace côté serveur.
+# TODO 4.3.a 
+def modele_disponible():
+    if model is None:
+        raise HTTPException(status_code=503,detail="Modèle non chargé: lancez d'abord python train_model.py")
+@app.exception_handler(Exception)
+async def erreur_interne(request:Request,exc:Exception):
+    log.exception("Erreur interne",exc_info=exc)
+    return JSONResponse(status_code=500,content={"detail":"Erreur interne du serveur"})
 
 
 @app.post("/predict", response_model=PredictionOutput)
 def predict(payload: PredictionInput) -> PredictionOutput:
     # TODO 4.2.b — Construire l'entrée du modèle, prédire, appliquer le seuil, renvoyer PredictionOutput.
     # TODO 4.2.c — Ajouter les avertissements métier (voir le document de TP).
-    if model is None:
-        raise HTTPException(status_code=503, detail="Modèle non chargé : lancez d'abord python train_model.py")
-    raise HTTPException(status_code=501, detail="Endpoint à implémenter (TODO 4.2.b)")
+    modele_disponible()
+    proba = model.predict_proba([payload.text])[0, 1]
+    seuil = meta["decision_threshold"]
+    sentiment = "positive" if proba >= seuil else "negative"
+    warnings = []
+    if len(payload.text.split()) < 4:
+        warnings.append("prédiction peu fiable")
+    if 0.4 <= proba <= 0.6:
+        warnings.append("avis ambigu")
+
+    return PredictionOutput(sentiment=sentiment, positive_probability=float(proba),
+                            model_version=meta["model_version"], warnings=warnings)
 
 
-# Complémentaire C4.1 — fiche du modèle
+#Complémentaire C4.1 — fiche du modèle
