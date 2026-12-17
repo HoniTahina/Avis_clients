@@ -1,26 +1,91 @@
-# Application du projet — Jour 4
 
-Squelette à compléter. **Chaque `TODO 4.x.y` correspond à l'étape 4.x.y du document de TP**, qui donne la consigne détaillée, l'aide et le résultat attendu. Travaillez dans l'ordre 4.1 → 4.6.
+# Analyse des avis clients — Projet B
+## Présentation du projet
 
-```text
-app/
-├── train_model.py       4.1   entraîner et sérialiser le Pipeline complet -> models/model.joblib + model.json
-├── api/
-│   ├── features.py            fourni : variables calculées, partagées par l'entraînement et l'API
-│   ├── schemas.py       4.2.a contrat d'entrée Pydantic
-│   └── main.py          4.2.b-c, 4.3.a  /health (fourni), POST /predict, gestion des erreurs
-├── webapp/app.py        4.4   interface Streamlit qui APPELLE l'API
-├── tests/               4.5   tests pytest (test_api.py) et test de l'interface (test_webapp.py, bonus)
-├── models/                    artefacts produits par train_model.py
-└── Dockerfile, docker-compose.yml   déploiement (bonus)
+Notre projet consiste à analyser automatiquement les avis clients afin de déterminer s'ils sont positifs ou négatifs.
+Après avoir comparé plusieurs modèles, nous avons retenu la régression logistique associée à TF-IDF pour ses performances, sa simplicité et son interprétabilité.
+
+## Structure du projet
+
+- `data/` : données utilisées.
+- `notebooks/` : notebooks des jours 1, 2 et 3.
+- `outputs/` : résultats obtenus.
+- `models/` : modèle optimisé du Jour 3.
+- `app/` : entraînement du modèle, API et interface Streamlit.
+- `app/tests/` : tests automatisés.
+- `Preuve J4/` : captures des tests de l'API.
+
+## Lancement de l'application
+
+### Entraînement du modèle
+
+```powershell
+cd app
+python train_model.py
 ```
 
-## Commandes (depuis ce dossier `app/`, environnement Python activé)
+Cette commande génère le modèle `model.joblib` et sa fiche `model.json`.
 
-```bash
-python train_model.py                                    # 1. entraîner -> models/
-python -c "import joblib; print(type(joblib.load('models/model.joblib')))"   # 2. rechargement dans un autre processus
-uvicorn api.main:app --reload                            # 3. API : http://127.0.0.1:8000/docs
-streamlit run webapp/app.py                              # 4. WebApp (2e terminal) : http://localhost:8501
-pytest -q                                                # 5. tests
+### Lancement de l'API
+
+```powershell
+python -m uvicorn api.main:app --reload``
+
+Documentation : http://127.0.0.1:8000/docs
+
+### Lancement de Streamlit
+
+Dans un deuxième terminal, avec l'environnement virtuel activé et depuis le dossier `app/` :
+
+```powershell
+python -m streamlit run webapp/app.py
 ```
+
+Interface : http://localhost:8501
+
+### Tests automatisés
+
+Depuis le dossier `app/` :
+
+```powershell
+pytest -q
+```
+
+## Exemple de requête API
+
+```powershell
+curl.exe --% -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d "{\"text\":\"Great product, fast delivery!\"}"
+```
+
+Réponse obtenue :
+
+```json
+{
+    "sentiment": "positive",
+    "positive_probability": 0.9979932283235172,
+    "model_version": "1.0.0",
+    "warnings": []
+}
+```
+
+## Performances du modèle
+
+| Métrique | Résultat |
+|---|---:|
+| Accuracy | 0.9028 |
+| Precision | 0.9073 |
+| Recall | 0.8973 |
+| F1-score | 0.9023 |
+| ROC AUC | 0.9653 |
+
+Le modèle arrive à classer correctement environ 90 % des avis du jeu de test.
+
+## Limites
+
+Le modèle est entraîné sur des avis en anglais. Il peut avoir des difficultés à comprendre certaines négations, les avis ambigus ou les commentaires ironiques. Il ne permet pas de détecter les faux avis.
+
+## Auteurs
+- HONI-RIKA Tahina
+- Houda Ouadah
+
+
