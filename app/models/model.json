@@ -1,0 +1,25 @@
+{
+  "model_name": "TF-IDF + Regression logistique",
+  "model_version": "1.0.0",
+  "created_at_utc": "2026-12-17T10:54:35+00:00",
+  "python_version": "3.14.7",
+  "sklearn_version": "1.10.0",
+  "random_state": 42,
+  "training_data": "data/processed/projet_B/amazon_reviews_30k.csv",
+  "training_data_sha256": "94784ed099888ac95f08acded70fbd716dd767236adfac3b8d81aa8b30529d11",
+  "features": [
+    "text"
+  ],
+  "decision_threshold": 0.5,
+  "test_metrics": {
+    "accuracy": 0.9028,
+    "precision": 0.9073,
+    "recall": 0.8973,
+    "f1": 0.9023,
+    "roc_auc": 0.9653
+  },
+  "limits": [
+    "Avis en anglais uniquement",
+    "Ne detecte pas les faux avis"
+  ]
+}

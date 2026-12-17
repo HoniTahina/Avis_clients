@@ -45,28 +45,69 @@ def sha256(path: Path) -> str:
 
 def main() -> None:
     # TODO 4.1.a — Charger les données du projet avec un chemin relatif à DATA.
-    fichier = DATA / "..."
-    ...
+    fichier = DATA / "projet_B"/"amazon_reviews_30k.csv"
+    df= pd.read_csv(fichier)
+    X=df["title"].fillna("")+". " + df["content"].fillna("")
+    y=df["label"]
+    print("Nombre d'avis:",len(X))
+    print(y.value_counts())
 
     # TODO 4.1.b — Reproduire EXACTEMENT le découpage du J3 (développement / test).
-    ...
+    
+    X_temp, X_test, y_temp, y_test = train_test_split(
+        X, y, test_size=0.20, stratify=y, random_state=SEED)
+
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_temp, y_temp, test_size=0.25, stratify=y_temp, random_state=SEED)
+
+    X_dev = pd.concat([X_train, X_val])
+    y_dev = pd.concat([y_train, y_val])
+
+    print("Train :", len(X_train))
+    print("Validation :", len(X_val))
+    print("Test :", len(X_test))
+    print("Développement :", len(X_dev))
+    
 
     # TODO 4.1.c — Construire le Pipeline COMPLET avec le modèle optimisé du J3 (et choisir le seuil hors-échantillon).
-    modele = Pipeline([...])
+    modele = Pipeline([("tfidf",TfidfVectorizer(preprocessor=nettoyer,ngram_range=(1,2),min_df=3,
+    sublinear_tf=True)),("model",LogisticRegression(C=8,max_iter=2000))])
+    seuil=0.5
+    print(modele)
+    print("seuil retenu :", seuil)
 
     # TODO 4.1.d — Entraîner sur le jeu de développement et évaluer UNE fois sur le test.
-    metriques = {}
-
+    modele.fit(X_dev, y_dev)
+    proba_test = modele.predict_proba(X_test)[:, 1]
+    y_pred = (proba_test >= seuil).astype(int)
+    metriques = {
+        "accuracy": round(accuracy_score(y_test, y_pred), 4),
+        "precision": round(precision_score(y_test, y_pred), 4),
+        "recall": round(recall_score(y_test, y_pred), 4),
+        "f1": round(f1_score(y_test, y_pred), 4),
+        "roc_auc": round(roc_auc_score(y_test, proba_test), 4)}
+    print(metriques)
     # TODO 4.1.e — Sérialiser le Pipeline dans models/model.joblib et écrire la fiche models/model.json.
-    fiche = {
-        "model_name": "...",
-        "model_version": MODEL_VERSION,
-        # date, versions Python / scikit-learn, fichier de données et empreinte SHA-256,
-        # variables attendues, seuil, métriques de test, limites...
-    }
+    
     MODELS.mkdir(exist_ok=True)
-    print("À compléter : voir les TODO 4.1.a à 4.1.e")
+    joblib.dump(modele, MODELS / "model.joblib", compress=3)
+    fiche = {
+        "model_name": "TF-IDF + Regression logistique",
+        "model_version": MODEL_VERSION,
+        "created_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "python_version": platform.python_version(),
+        "sklearn_version": sklearn.__version__,
+        "random_state": SEED,
+        "training_data": fichier.relative_to(ROOT).as_posix(),
+        "training_data_sha256": sha256(fichier),
+        "features": ["text"],
+        "decision_threshold": seuil,
+        "test_metrics": metriques,
+        "limits": ["Avis en anglais uniquement","Ne detecte pas les faux avis"]}
 
+    (MODELS / "model.json").write_text(json.dumps(fiche, indent=2, ensure_ascii=False),encoding="utf-8")
+    print("Modele sauvegarde")
+    print("Fiche du modele creee")
 
 if __name__ == "__main__":
     main()
