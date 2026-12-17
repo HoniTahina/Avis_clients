@@ -9,10 +9,8 @@ Variable d'environnement : API_URL (défaut http://127.0.0.1:8000)
 from __future__ import annotations
 
 import os
-from datetime import date, timedelta
 from pathlib import Path
 
-import pandas as pd
 import plotly.graph_objects as go
 import requests
 import streamlit as st
@@ -38,33 +36,68 @@ def appeler_api(
     chemin: str,
     donnees: dict | None = None
 ):
-    """Appel HTTP avec messages d'erreur compréhensibles."""
-
+    """4.4.c — Appel HTTP et gestion des erreurs."""
     try:
         r = requests.request(
-            methode,
-            f"{API_URL}{chemin}",
-            json=donnees,
-            timeout=TIMEOUT
+            methode, f"{API_URL}{chemin}",
+            json=donnees, timeout=TIMEOUT
         )
-
-        r.raise_for_status()
-
-        return r.json()
-
     except requests.exceptions.RequestException:
-
         st.error(
-            f"API injoignable ou requête échouée : {API_URL}"
+            f"API injoignable : {API_URL}. "
+            "Depuis app/, lancez : uvicorn api.main:app --reload"
         )
-
         return None
 
+    try:
+        contenu = r.json()
     except ValueError:
-
-        st.error("Réponse JSON invalide.")
-
+        if r.status_code >= 400:
+            st.error(f"Erreur HTTP {r.status_code} : réponse non JSON.")
+        else:
+            st.error("Réponse JSON invalide.")
         return None
+
+    if r.status_code >= 400:
+        detail = contenu.get("detail", "Erreur inconnue") if isinstance(contenu, dict) else contenu
+        if r.status_code == 422:
+            st.error("Erreur 422 : données refusées par l'API.")
+            if isinstance(detail, list):
+                for erreur in detail:
+                    if isinstance(erreur, dict):
+                        champ = ".".join(map(str, erreur.get("loc", [])))
+                        st.warning(f"{champ or 'Champ'} : {erreur.get('msg', 'Valeur invalide')}")
+                    else:
+                        st.warning(str(erreur))
+            else:
+                st.warning(str(detail))
+        else:
+            st.error(f"Erreur {r.status_code} : {detail}")
+        return None
+
+    if not isinstance(contenu, dict):
+        st.error("Format de réponse inattendu : objet JSON requis.")
+        return None
+
+    return contenu
+
+
+def prediction_valide(resultat):
+    """Vérifier le contrat de réponse avant l'affichage."""
+    try:
+        p = float(resultat["positive_probability"])
+        return (
+            resultat["sentiment"] in ("positive", "negative")
+            and 0 <= p <= 1
+            and "model_version" in resultat
+            and isinstance(resultat.get("warnings", []), list)
+        )
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def pourcentage(valeur):
+    return f"{valeur * 100:.1f}".replace(".", ",") + " %"
 
 
 def afficher_jauge(probabilite, sentiment):
@@ -143,6 +176,7 @@ def afficher_jauge(probabilite, sentiment):
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font={"color": "#E2E8F0"},
+        separators=", ",
         height=280,
         margin=dict(l=30, r=30, t=55, b=10)
     )
@@ -193,9 +227,8 @@ with st.sidebar:
 
     st.caption(f"Adresse API : {API_URL}")
 
-# TODO 4.4.d — Afficher en permanence les limites du modèle.
 
-# TODO 4.4.a — Créer les widgets de saisie adaptés aux variables attendues par l'API.
+# 4.4.a — Widgets de saisie
 # en_tete
 st.markdown("""
 <div class="brand">◈ Polarité d'un avis client</div>
@@ -211,6 +244,7 @@ if "resultat" not in st.session_state:
 
 if "texte_analyse" not in st.session_state:
     st.session_state.texte_analyse = None
+
 # saisie
 col_saisie, col_resultat = st.columns([1.2, 1], gap="large")
 
@@ -240,39 +274,40 @@ with col_saisie:
         use_container_width=True
     )
 
-    # TODO 4.4.b — Appeler l'API
+    # 4.4.b — Appeler l'API
 
-if analyser:
+    if analyser:
 
-    st.session_state.resultat = None
-    st.session_state.texte_analyse = None
+        st.session_state.resultat = None
+        st.session_state.texte_analyse = None
 
-    if len(texte.strip()) < 3:
+        if len(texte.strip()) < 3:
 
-        st.warning(
-            "Veuillez saisir au moins 3 caractères."
-        )
-
-    else:
-
-        with st.spinner("Analyse du sentiment en cours..."):
-
-            resultat = appeler_api(
-                "POST",
-                "/predict",
-                donnees
+            st.warning(
+                "Veuillez saisir au moins 3 caractères."
             )
 
-            if resultat is not None:
+        else:
 
-                st.session_state.resultat = resultat
+            with st.spinner("Analyse du sentiment en cours..."):
 
-                st.session_state.texte_analyse = texte
+                resultat = appeler_api(
+                    "POST",
+                    "/predict",
+                    donnees
+                )
 
-    with st.expander("Données JSON envoyées à l'API"):
+                if resultat is not None:
+                    if prediction_valide(resultat):
+                        st.session_state.resultat = resultat
+                        st.session_state.texte_analyse = texte
+                    else:
+                        st.error("Réponse de prédiction incomplète ou invalide.")
+
+    with st.expander("Données JSON de la requête"):
         st.json(donnees)
 
-# resultat
+# resultat 
 with col_resultat:
 
     st.markdown(
@@ -280,14 +315,138 @@ with col_resultat:
         unsafe_allow_html=True
     )
 
-    st.markdown("""
-    <div class="result-placeholder">
-        <div style="font-size:48px;color:#22d3ee;">◎</div>
-        <h3>En attente d'analyse</h3>
-        <p>Les résultats seront affichés ici
-        après la connexion à l'API.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    resultat = st.session_state.resultat
+
+    if resultat is not None:
+
+        sentiment = resultat["sentiment"]
+
+        proba_positive = float(
+            resultat["positive_probability"]
+        )
+
+        proba_negative = 1 - proba_positive
+
+        version = resultat["model_version"]
+
+        warnings = resultat.get("warnings", [])
+
+
+        # Déterminer le sentiment et sa probabilité
+
+        if sentiment == "positive":
+
+            label = "POSITIF"
+
+            probabilite_classe = proba_positive
+
+            classe_css = "result-positive"
+
+        else:
+
+            label = "NÉGATIF"
+
+            probabilite_classe = proba_negative
+
+            classe_css = "result-negative"
+
+
+        # Vérifier que le texte n'a pas changé
+
+        if texte != st.session_state.texte_analyse:
+
+            st.info(
+                "Ce résultat correspond à l'avis précédent. "
+                "Relancez l'analyse pour le texte actuel."
+            )
+
+
+        # Afficher le sentiment
+
+        st.markdown(
+            f'<div class="{classe_css}">{label}</div>',
+            unsafe_allow_html=True
+        )
+
+
+        # Métriques demandées par le professeur
+
+        m1, m2 = st.columns(2)
+
+        m1.metric(
+            "Sentiment",
+            label
+        )
+
+        m2.metric(
+            "Probabilité de la classe",
+            f"{pourcentage(probabilite_classe)}"
+        )
+
+
+        # Jauge de probabilité
+
+        afficher_jauge(
+            proba_positive,
+            sentiment
+        )
+
+
+        # Probabilités des deux classes
+
+        st.write(
+            f"🟢 Positif : {pourcentage(proba_positive)}"
+        )
+
+        st.progress(proba_positive)
+
+        st.write(
+            f"🔴 Négatif : {pourcentage(proba_negative)}"
+        )
+
+        st.progress(proba_negative)
+
+
+        # Avertissements de l'API
+
+        for avertissement in warnings:
+
+            st.warning(avertissement)
+
+
+        # Version du modèle
+
+        st.caption(
+            f"Version du modèle : {version}"
+        )
+
+
+        # Réponse JSON
+
+        with st.expander("Réponse JSON de l'API"):
+
+            st.json(resultat)
+
+
+    else:
+
+        st.markdown("""
+        <div class="result-placeholder">
+
+            <div style="font-size:48px;color:#22d3ee;">
+                ◎
+            </div>
+
+            <h3>En attente d'analyse</h3>
+
+            <p>
+                Saisissez un avis client puis lancez
+                l'analyse pour obtenir une prédiction.
+            </p>
+
+        </div>
+        """, unsafe_allow_html=True)
+
 # section statistique
 def afficher_statistique(label, valeur):
     st.markdown(f"""
@@ -317,7 +476,7 @@ st.caption("Performances expérimentales du Jour 3.")
 
 st.write("")
 
-# limite
+# 4.4.d — Limites du modèle
 st.write("")
 
 st.info(
@@ -325,7 +484,3 @@ st.info(
     "Il ne détecte pas les faux avis."
 )
 
-# TODO 4.4.b — Au clic, envoyer la requête à POST /predict et afficher le résultat de façon compréhensible (st.metric).
-if st.button("Prédire", type="primary"):
-    resultat = appeler_api("POST", "/predict", donnees)
-    st.json(resultat)
