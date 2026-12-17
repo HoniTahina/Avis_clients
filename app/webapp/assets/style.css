@@ -1,0 +1,177 @@
+
+/* ==================================
+   REVIEW AI — FUTURISTIC INTERFACE
+   ================================== */
+
+.stApp {
+    background:
+        radial-gradient(
+            ellipse at 85% 0%,
+            rgba(8, 145, 178, 0.13),
+            transparent 40%
+        ),
+        #070b14;
+}
+
+/* En-tête */
+
+.brand {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #22d3ee;
+    text-shadow: 0 0 18px rgba(34, 211, 238, 0.5);
+}
+
+.brand-subtitle {
+    color: #94a3b8;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+}
+
+/* Section principale */
+
+.hero {
+    padding: 35px 0 25px;
+}
+
+.hero-label {
+    color: #22d3ee;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 3px;
+}
+
+.hero-title {
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 800;
+    line-height: 1.2;
+    color: #f1f5f9;
+    margin: 15px 0;
+}
+
+.hero-description {
+    font-size: 15px;
+    color: #94a3b8;
+    line-height: 1.7;
+}
+
+/* Cartes statistiques */
+
+.stat-card {
+    background: linear-gradient(
+        145deg,
+        #101827,
+        #0b1220
+    );
+    border: 1px solid #164e63;
+    border-radius: 15px;
+    padding: 15px;
+    max-height: 130px;
+    box-shadow: 0 0 15px rgba(34, 211, 238, 0.06);
+    transition: all 0.25s ease;
+}
+
+.stat-card:hover {
+    border-color: #22d3ee;
+    transform: translateY(-4px);
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.16);
+}
+
+.stat-label {
+    color: #94a3b8;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.stat-value {
+    color: #67e8f9;
+    font-size: 32px;
+    font-weight: 800;
+    margin-top: 12px;
+}
+
+/* Titres des sections */
+
+.section-title {
+    color: #22d3ee;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+}
+
+/* Zone de saisie */
+
+.stTextArea textarea {
+    background-color: #0b1220;
+    border: 1px solid #164e63;
+    border-radius: 12px;
+    color: #e2e8f0;
+    font-size: 16px;
+}
+
+.stTextArea textarea:focus {
+    border-color: #22d3ee;
+    box-shadow: 0 0 15px rgba(34, 211, 238, 0.15);
+}
+
+/* Bouton d'analyse */
+
+.stButton button {
+    background: linear-gradient(
+        135deg,
+        #0891b2,
+        #155e75
+    );
+    color: white;
+    border: 1px solid #22d3ee;
+    border-radius: 10px;
+    min-height: 48px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: all 0.25s ease;
+}
+
+.stButton button:hover {
+    color: white;
+    border-color: #67e8f9;
+    box-shadow: 0 0 25px rgba(34, 211, 238, 0.3);
+}
+
+/* Résultat */
+
+.result-placeholder {
+    background-color: #101827;
+    border: 1px dashed #164e63;
+    border-radius: 15px;
+    padding: 45px 20px;
+    color: #94a3b8;
+    text-align: center;
+}
+
+.result-positive {
+    color: #34d399;
+    font-size: 32px;
+    font-weight: 800;
+}
+
+.result-negative {
+    color: #fb7185;
+    font-size: 32px;
+    font-weight: 800;
+}
+
+/* Pied de page */
+
+.footer {
+    border-top: 1px solid #164e63;
+    padding: 25px 0;
+    margin-top: 40px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #64748b;
+}
