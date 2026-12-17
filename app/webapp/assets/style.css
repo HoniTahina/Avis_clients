@@ -148,7 +148,7 @@
     border: 1px dashed #164e63;
     border-radius: 15px;
     padding: 45px 20px;
-    color: #94a3b8;
+    color: #ffffff;
     text-align: center;
 }
 
@@ -174,4 +174,8 @@
     font-size: 11px;
     letter-spacing: 2px;
     color: #64748b;
+}
+
+p{
+    color: #1ba1b5;
 }

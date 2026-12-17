@@ -429,21 +429,12 @@ with col_resultat:
 
 
     else:
-
         st.markdown("""
         <div class="result-placeholder">
-
-            <div style="font-size:48px;color:#22d3ee;">
-                ◎
-            </div>
-
+            <div style="font-size:48px;color:#22d3ee;">◎</div>
             <h3>En attente d'analyse</h3>
-
-            <p>
-                Saisissez un avis client puis lancez
-                l'analyse pour obtenir une prédiction.
-            </p>
-
+            <p>Saisissez un avis client puis lancez
+            l'analyse pour obtenir une prédiction.</p>
         </div>
         """, unsafe_allow_html=True)
 
